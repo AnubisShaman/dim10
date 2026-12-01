@@ -5602,10 +5602,14 @@ function genFundScreen() {
     '<input class="input" type="search" aria-label="Знайти квартиру" autocomplete="off" placeholder="Знайти квартиру…" value="' + esc(ui.gQ || '') + '" oninput="ui.gQ=this.value;clearTimeout(ui.gT);ui.gT=setTimeout(()=>{render();const i=document.querySelector(\'input[type=search]\');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},250)">';
   let list = tab === 'less' ? less : tab === 'dep' ? dep : A;
   if (q) list = A.filter(a => a[0].toLowerCase() === q || a[0].toLowerCase().startsWith(q));
+  const qn = q.replace(/\s+/g, '');
+  if (qn && /^\d/.test(qn) && !A.some(a => a[0].toLowerCase() === qn)) h += '<div class="card" style="gap:8px"><b>Кв. ' + esc(qn) + ' — немає в таблиці</b>' + genEditor(qn, 0) + '</div>';
   list = list.slice().sort((x, y) => parseInt(x[0], 10) - parseInt(y[0], 10) || x[0].localeCompare(y[0]));
   h += '<div class="card" style="gap:0;padding:4px 14px">' + (list.length ? list.slice(0, 200).map(a => {
     const st = a[1] < T - 0.01 ? '<span class="tag bad">ще ' + fmtMoney(T - a[1]) + '</span>' : a[2] > 0.009 ? '<span class="tag ok">депозит ' + fmtMoney(a[2]) + '</span>' : '<span class="tag soft">✓</span>';
     let r = '<div style="padding:10px 0;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px"><div class="row"><div><b>Кв. ' + esc(a[0]) + '</b><div class="sub" style="font-weight:500">внесено ' + fmtMoney(a[1]) + ' грн' + (a[3] ? ' · на пальне вже ' + fmtMoney(a[3]) : '') + '</div></div>' + st + '</div>';
+    if (ui.gEd === a[0]) r += genEditor(a[0], a[1]);
+    else r += '<button class="btn sm ghost" style="align-self:flex-start" data-a="' + esc(a[0]) + '" onclick="ui.gEd=this.dataset.a;ui.gV=\'\';render()">✏️ Змінити суму</button>';
     if (a[2] > 0.009) {
       if (ui.gSel === a[0]) {
         const ms = G.months || [], m = ui.gMon && ms.indexOf(ui.gMon) >= 0 ? ui.gMon : ms[ms.length - 1];
@@ -5618,6 +5622,19 @@ function genFundScreen() {
     return r + '</div>';
   }).join('') : '<div class="empty">Нічого не знайдено</div>') + '</div>';
   return h + '<div class="label">Дані</div><div class="card" style="gap:10px">' + up + '</div>';
+}
+function genEditor(apt, cur) {
+  const v = ui.gEd === apt && ui.gV !== '' && ui.gV !== undefined ? ui.gV : String(cur || '');
+  return '<div class="osed" style="gap:8px"><div class="field">Фактично внесено всього, грн<div class="row" style="gap:8px"><input class="input" id="gEdV" style="flex:1;min-width:0" type="text" inputmode="decimal" autocomplete="off" value="' + esc(v) + '" oninput="ui.gEd=\'' + esc(apt) + '\';ui.gV=this.value">' +
+    '<button class="btn sm graph" style="height:48px" data-a="' + esc(apt) + '" onclick="genSave(this.dataset.a)">Зберегти</button></div></div>' +
+    '<div class="chips">' + [[0, 'Обнулити'], [(D.genFund && D.genFund.target) || 10500, fmtMoney((D.genFund && D.genFund.target) || 10500) + ' грн']].map(x => '<button class="chip" style="height:32px;font-size:12px;padding:0 12px" onclick="ui.gEd=\'' + esc(apt) + '\';ui.gV=\'' + x[0] + '\';render()">' + x[1] + '</button>').join('') + '</div>' +
+    '<div class="sub" style="font-weight:500">Сума замінює те, що було в таблиці для кв. ' + esc(apt) + '. Нова завантажена таблиця знову все перезапише.</div>' +
+    (cur || ui.gEd === apt ? '<button class="cmtlink" onclick="ui.gEd=\'\';ui.gV=\'\';render()">Закрити</button>' : '') + '</div>';
+}
+async function genSave(apt) {
+  const el = document.getElementById('gEdV'), sum = cellMoney(el ? el.value : '');
+  if (!(sum >= 0) || isNaN(sum)) { toast('Вкажіть суму'); return; }
+  if (await run('genFundSet', { apt: apt, sum: sum }, 'Кв. ' + apt + ': ' + fmtMoney(sum) + ' грн')) { ui.gEd = ''; ui.gV = ''; render(); }
 }
 async function genMove(apt, m) {
   const el = document.getElementById('gSum'), sum = cellMoney(el ? el.value : '');
@@ -6350,6 +6367,7 @@ function demoApi(action, d) {
   if (action === 'code') { const c = String(d.code); if (/b_/.test(c) && db.me.state === 'accepted') { const b = db._bz.find(x => !x.apt && x.id === 'b4') || db._bz[3]; b.apt = db.me.apt; } else if (/g_/.test(c) && db.me.state !== 'accepted') { db.me.state = 'guest'; db.me.guestUntil = now + 30 * 864e5; ['apt', 'entrance', 'role', 'flat', 'family'].forEach(k => delete db.me[k]); } else throw new Error('Посилання недійсне, прострочене або вже використане. Попросіть нове.'); }
   if (db._pub === 1) { db.fuel.pub = demoPub(now, H); db._pub = 2; }
   if (action === 'fuelSpendAdd') { db.fuel.pub.spend.unshift({ row: now, date: d.date ? new Date(d.date + 'T12:00').getTime() : now, sum: Number(d.sum) || 0, liters: Number(d.liters) || 0, note: d.note }); const x = db.fuel.pub[monthKeyJs(db.fuel.pub.spend[0].date)]; if (x) { x.spent += Number(d.sum) || 0; x.liters += Number(d.liters) || 0; } db.fuel.pub.spent += Number(d.sum) || 0; db.fuel.pub.balance -= Number(d.sum) || 0; }
+  if (action === 'genFundSet' && db.genFund && db.genFund.apts) { const T = db.genFund.target, s = Number(d.sum) || 0, i = db.genFund.apts.findIndex(x => x[0] === d.apt); if (s <= 0) { if (i >= 0) db.genFund.apts.splice(i, 1); } else if (i >= 0) { db.genFund.apts[i][1] = s; db.genFund.apts[i][2] = Math.max(0, s - T - (db.genFund.apts[i][3] || 0)); } else db.genFund.apts.push([d.apt, s, Math.max(0, s - T), 0]); }
   if (action === 'genToFuel' && db.genFund && db.genFund.apts) { const a = db.genFund.apts.find(x => x[0] === d.apt); if (a) { if (d.sum > a[2] + 0.001) throw new Error('На депозиті кв. ' + d.apt + ' лише ' + a[2] + ' грн'); a[2] -= d.sum; a[3] += d.sum; } }
   if (action === 'genFundTable' && db.genFund) { const m = {}; d.rows.forEach(r => { const s = cellMoney(r[1]); if (s > 0) m[String(r[0]).trim()] = (m[String(r[0]).trim()] || 0) + s; }); db.genFund.apts = Object.keys(m).map(a => [a, m[a], Math.max(0, m[a] - 10500), 0]); db.genFund.at = now; db.genTableResult = { rows: Object.keys(m).length, sum: Object.keys(m).reduce((t, a) => t + m[a], 0) }; }
   if (action === 'fuelSpendDel') { const z = db.fuel.pub.spend.find(y => y.row === d.row); if (z) { db.fuel.pub.spend = db.fuel.pub.spend.filter(y => y !== z); db.fuel.pub.spent -= z.sum; db.fuel.pub.balance += z.sum; const x = db.fuel.pub[monthKeyJs(z.date)]; if (x) x.spent -= z.sum; } }

@@ -1072,6 +1072,15 @@ button.onl{border:0;background:none;padding:0;font:inherit;font-size:12px;font-w
 .wtr .wi{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:22px;background:rgba(76,141,246,.14);flex:none}
 .wtr b{display:block;font-size:15.5px}.wtr span{display:block;font-size:13px;color:var(--muted);font-weight:600;margin-top:2px}.wtr .wa{margin-left:auto;font-size:22px;color:var(--muted)}
 .wtr.on{border-color:#4C8DF6}
+.wtr.soon{cursor:default;box-shadow:none}.wtr.soon .wi{opacity:.55}
+.wtr .wsn{display:inline-block;margin:0 0 0 auto;flex:none;font-size:12px;font-weight:800;color:var(--muted);background:var(--soft);border-radius:999px;padding:6px 11px}
+/* реєстрація в застосунку */
+.regf{display:grid;gap:10px;width:100%;text-align:left}.regf .input{width:100%;box-sizing:border-box}
+.regf .lb{font-size:13px;font-weight:700;color:var(--muted);margin:4px 0 -4px}
+.regf .chips .chip{flex:1;justify-content:center;height:46px;font-size:15px}
+.regl{display:flex;flex-direction:column;gap:10px}
+.regl .rq{background:var(--card);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:8px;box-shadow:var(--shadow-1)}
+.regl .rq b{font-size:16px}.regl .rq .sub a{color:inherit}
 .wst{display:flex;align-items:center;justify-content:center;gap:18px;margin:4px 0}
 .wst button{width:52px;height:52px;border-radius:50%;border:1px solid var(--line2);background:var(--card);font-size:26px;font-weight:700;color:inherit;cursor:pointer}
 .wst button:disabled{opacity:.35}
@@ -3161,7 +3170,7 @@ function svcScreen() {
     ]) +
     svcGrp('Застосунок', [
       (homeDesk() && !DEMO) || homeSt === 'added' ? '' : svcT('Значок на екран', HOME_IC, 'ye', 'homeSheet()', { k: 'головний екран' }),
-      me.isAdmin ? svcT('Керування', ic('shield', '#fff', 24), 'dk', "go('admin')", { k: 'адмін панель' }) : ''
+      me.isAdmin ? svcT('Керування', ic('shield', '#fff', 24), 'dk', "go('admin')", { b: (D.regs || []).length, k: 'адмін панель заявки реєстрація' }) : ''
     ]) +
     '<div class="empty" id="svnone" style="display:none">Нічого не знайшли</div>' +
     '<div class="svhint">Свайп уліво — назад на «Будинок»</div>';
@@ -3230,12 +3239,52 @@ function gate() {
   const st = D.me.state;
   const title = st === 'pending' ? 'Заявка на розгляді' : st === 'rejected' ? 'Заявку не підтверджено' : st === 'removed' ? 'Доступ закрито' : 'Застосунок мешканців 10 будинку';
   const text = st === 'pending' ? 'Адміністратор перевіряє вашу заявку. Щойно підтвердить, застосунок відкриється.'
-    : st === 'rejected' ? 'Якщо це помилка, напишіть адміністратору або пройдіть реєстрацію ще раз.'
+    : st === 'rejected' ? 'Якщо це помилка, перевірте дані й надішліть заявку ще раз.'
     : st === 'removed' ? 'Вас прибрали з квартири. Якщо це помилка, зверніться до мешканців квартири або адміністратора.'
-    : 'Щоб увійти, підтвердіть, що ви живете тут. Це хвилина в боті і робиться один раз.<br><br>Вас запросили мешканці квартири? Відкрийте посилання-запрошення від них.<br><br>Хочете просто подивитися? Попросіть у знайомих мешканців гостьове посилання — без реєстрації.';
+    : 'Заповніть коротку форму — адміністратор підтвердить, і застосунок відкриється. Вступати в групу чи канал не потрібно.<br><br>Вас запросили мешканці квартири? Відкрийте посилання-запрошення від них.<br><br>Хочете просто подивитися? Попросіть у знайомих мешканців гостьове посилання — без реєстрації.';
   const btn = st === 'pending' ? '<button class="btn ghost" onclick="location.reload()">Перевірити ще раз</button>'
-    : '<button class="btn yellow" onclick="openBot()">Пройти реєстрацію</button>';
+    : regForm();
   return '<div class="center">' + facade() + '<div class="label">10 будинок</div><div class="h1" role="heading" aria-level="1" style="font-size:30px;line-height:1.1">' + title + '</div><div style="color:var(--graph);line-height:1.5">' + text + '</div>' + btn + (st === 'pending' ? '' : codeBox()) + '</div>';
+}
+// форма реєстрації: квартира, хто ви, телефон — без бота й групи
+function regForm() {
+  const r = ui.reg || (ui.reg = { apt: '', own: -1, pib: '', phone: '' });
+  const inp = (k, ph, extra) => '<input class="input" id="rg_' + k + '" aria-label="' + ph + '" placeholder="' + ph + '" value="' + esc(r[k]) + '" oninput="ui.reg.' + k + '=this.value" ' + extra + '>';
+  return '<div class="regf"><div class="lb">Номер квартири</div>' + inp('apt', 'Напр.: 145 або 317-1', 'autocomplete="off" inputmode="text" maxlength="8"') +
+    '<div class="lb">Хто ви?</div><div class="chips">' + [[1, 'Власник'], [0, 'Орендар']].map(x => '<button class="chip' + (r.own === x[0] ? ' on' : '') + '" aria-pressed="' + (r.own === x[0]) + '" onclick="ui.reg.own=' + x[0] + ';haptic(\'sel\');render()">' + x[1] + '</button>').join('') + '</div>' +
+    (r.own === 1 ? '<div class="lb">Прізвище та імʼя власника</div>' + inp('pib', 'Шевченко Тарас', 'autocomplete="name" maxlength="80"') : '') +
+    '<div class="lb">Телефон</div>' + inp('phone', '067 123 45 67', 'type="tel" autocomplete="tel" maxlength="20"') +
+    '<button class="btn yellow" style="width:100%" onclick="regGo()">Надіслати заявку</button>' +
+    '<div class="sub" style="font-weight:500;font-size:12.5px">Телефон та імʼя бачить лише адміністратор — щоб перевірити, що ви мешкаєте тут.</div></div>';
+}
+function regGo() {
+  const r = ui.reg, bad = m => { toast(m); haptic('err'); };
+  if (!String(r.apt).trim()) return bad('Вкажіть номер квартири');
+  if (r.own !== 0 && r.own !== 1) return bad('Оберіть: власник чи орендар');
+  if (r.own === 1 && r.pib.trim().split(/\s+/).length < 2) return bad('Вкажіть прізвище та імʼя');
+  if (r.phone.replace(/\D/g, '').length < 9) return bad('Вкажіть номер телефону');
+  const send = () => run('reg', { apt: r.apt.trim(), own: r.own, pib: r.pib.trim(), phone: r.phone.trim() }, 'Заявку надіслано');
+  // дозвіл боту написати, коли заявку схвалять; відмова не заважає
+  let done = false; const once = () => { if (!done) { done = true; send(); } };
+  try { if (tg && tg.initData && tg.requestWriteAccess && tg.isVersionAtLeast && tg.isVersionAtLeast('6.9')) { tg.requestWriteAccess(once); return; } } catch (e) {}
+  once();
+}
+// адмін: заявки на реєстрацію
+function regAdmin() {
+  const L = D.regs || []; if (!L.length) return '';
+  return '<div class="label">Заявки на реєстрацію · ' + L.length + '</div><div class="regl">' + L.map(r => { const own = /власн/i.test(r.role);
+    return '<div class="rq"><div><b>Кв. ' + esc(r.apt) + '</b> · ' + (r.sec ? 'секція ' + r.sec + ' · ' : '') + esc(r.role) + '</div><div class="sub" style="font-weight:600;line-height:1.5">' + (r.pib ? esc(r.pib) + '<br>' : '') + esc(r.name) + (r.user ? ' · ' + esc(r.user) : '') + '<br><a href="tel:' + esc(r.phone) + '">' + esc(r.phone) + '</a> · ' + ago(r.at) + (r.n ? '<br>У квартирі вже зареєстровано: ' + r.n : '') + '</div>' +
+      '<div class="grid2"><button class="btn green" onclick="regDo(' + r.id + ',1,' + (own ? 1 : 0) + ')">Прийняти</button><button class="btn ghost" onclick="regDo(' + r.id + ',0,0)">Відхилити</button></div>' +
+      '<button class="btn sm ghost" onclick="regDo(' + r.id + ',1,' + (own ? 0 : 1) + ')">Прийняти як ' + (own ? 'орендаря' : 'власника') + '</button></div>'; }).join('') + '</div>';
+}
+function regDo(id, ok, own) { const go = () => run('regSet', { id: id, ok: ok, own: own }, ok ? 'Прийнято — мешканець отримає повідомлення' : 'Відхилено'); if (ok) go(); else ask('Відхилити заявку?', y => { if (y) go(); }); }
+function regDay() { const n = D.me.isAdmin && D.regs ? D.regs.length : 0; return n ? '<button class="wtr on" onclick="go(\'admin\')"><span class="wi">📝</span><div><b>Заявки на реєстрацію · ' + n + '</b><span>Підтвердіть нових мешканців</span></div><span class="wa">›</span></button>' : ''; }
+function regDeep() {
+  if (regDeep.done) return;
+  let sp = ''; try { sp = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || new URLSearchParams(location.search).get('sp') || ''; } catch (e) {}
+  if (sp !== 'reg') { regDeep.done = 1; return; }
+  if (!D || !D.me || !D.me.isAdmin || !D.regs || document.body.classList.contains('spl-on')) return;
+  regDeep.done = 1; go('admin');
 }
 function openBot() {
   const url = 'https://t.me/' + CONFIG.BOT_USERNAME;
@@ -3595,7 +3644,7 @@ function gCabinet() {
     '<div class="gnote">' + (biz ? 'Ви керуєте карткою свого бізнесу. Її бачать мешканці й гості застосунку. Даних мешканців бізнес-акаунт не бачить.' : 'Ви бачите загальні розділи. Світло, заявки, голосування й дані мешканців — лише для мешканців будинку.') + '</div></div>' +
     (biz && D.myBiz ? bizCardHtml(D.myBiz, true) + bizAdHtml(D.myBiz) + '<button class="btn yellow" onclick="ui.bzEd=\'\';go(\'bizEdit\')">Редагувати картку</button>' : '') +
     '<div class="label">Ще</div>' + gamesEntry() + atmRow() +
-    '<button class="btn ghost" onclick="openBot()">Я мешканець — пройти реєстрацію</button>';
+    (ui.regOn ? '<div class="card">' + regForm() + '</div>' : '<button class="btn ghost" onclick="ui.regOn=1;render()">Я мешканець — пройти реєстрацію</button>');
 }
 // редагування картки (власник або адміністратор)
 function bizEditScreen() {
@@ -3939,7 +3988,7 @@ function ovDeep() {
   if (!D || !D.ov || document.body.classList.contains('spl-on')) return;
   ovDeep.done = 1; ui.ovK = sp.slice(2); ui.ovA = null; go('ov');
 }
-setInterval(() => { if (!ovDeep.done) ovDeep(); }, 500);
+setInterval(() => { if (!ovDeep.done) ovDeep(); }, 500); setInterval(() => { if (!regDeep.done) regDeep(); }, 500);
 async function ovRemindAsk() {
   ask('Надіслати в особисті нагадування всім власникам, у кого голос ще не зарахований? (не частіше разу на добу)', async ok => {
     if (ok && await run('ovRemind', { key: ui.ovK })) { const n = D.ovReminded; delete D.ovReminded; toast('Надіслано нагадувань: ' + (n || 0)); }
@@ -4420,17 +4469,19 @@ function waterMy() { const m = D.water && D.water.my; if (!m) return ''; return 
 function waterTile() {
   if (!waterOk()) return '';
   const m = D.water.my;
+  if (D.water.soon && !(m && m.st === 'нове')) return '<div class="wtr soon"><span class="wi">💧</span><div><b>Доставка води</b><span>Замовлення прямо до дверей — готуємо</span></div><span class="wsn">Незабаром</span></div>';
   return '<button class="wtr' + (m && m.st === 'нове' ? ' on' : '') + '" onclick="waterOpen()"><span class="wi">💧</span><div><b>' + (m && m.st === 'нове' ? 'Воду замовлено' : 'Замовити воду') + '</b><span>' + (m && m.st === 'нове' ? waterMy() : 'До дверей · ' + waterWhere()) + '</span></div><span class="wa">›</span></button>';
 }
 function waterDay() {
   let h = '';
-  if (waterOk() && D.water.my) h += waterTile();
+  if (waterOk() && D.water.my && !(D.water.soon && D.water.my.st !== 'нове')) h += waterTile();
   const L = D.me.isAdmin && D.water && D.water.list;
   if (L && L.length) h += '<button class="wtr on" onclick="waterAdmin()"><span class="wi">📦</span><div><b>Замовлення води · ' + L.length + '</b><span>Позначте «Доставлено», коли привезуть</span></div><span class="wa">›</span></button>';
   return h;
 }
 function waterOpen() {
   const W = D.water; if (!W) return;
+  if (W.soon && !(W.my && W.my.st === 'нове')) { haptic('soft'); toast('Доставка води — незабаром'); return; }
   if (ui.wN === undefined) { let l = 0; try { l = Number(localStorage.getItem('b10_wn')) || 0; } catch (e) {} ui.wN = Math.min(W.max || 6, Math.max(1, l || W.last || 2)); }
   if (!ui.wW) ui.wW = 'asap';
   const m = W.my;
@@ -4851,7 +4902,7 @@ function dayScreen() {
     '<div class="h1" role="heading" aria-level="1">' + greet() + (nm ? ', ' + esc(nm) : '') + '!</div>' +
     '<div class="dchips">' + (D.me.isAdmin && visT() ? '<span onclick="visOpen()" style="cursor:pointer"><i class="dot"></i>Сьогодні ' + visT().t + ' ' + plural(visT().t, 'захід', 'заходи', 'заходів') + ' ›</span>' : '') +
     (hol ? '<span>' + hol.h[4] + ' ' + (hol.n === 0 ? 'Вітаємо з ' + esc(hol.h[3]) + '!' : 'До ' + esc(hol.h[2]) + ' — ' + hol.n + ' ' + plural(hol.n, 'день', 'дні', 'днів')) + '</span>' : '') + '</div></div>' +
-    ovNudge() + waterDay() + nbrCard() + bizDay() + tipCard(d) + zmDay();
+    regDay() + ovNudge() + waterDay() + nbrCard() + bizDay() + tipCard(d) + zmDay();
 }
 
 // ---------- «Додати на головний екран» (Telegram addToHomeScreen, Bot API 8.0+) ----------
@@ -7151,7 +7202,7 @@ function admin() {
   const ents = []; for (let i = 1; i <= D.entrances; i++) ents.push(i);
   const chipSel = (on) => on ? 'background:var(--yellow);color:var(--ink);border-color:var(--yellow)' : 'background:transparent;color:#fff;border-color:#6B7079';
   return '<div class="row" style="justify-content:flex-start"><button class="iconbtn" aria-label="Назад" onclick="back()">' + ic('back', '#23262B', 20) + '</button><div class="h2" role="heading" aria-level="2">Керування</div></div>' +
-    fuelEntry() + osbbEntry() + ovAdminBlock() + bizAdminHtml() +
+    regAdmin() + fuelEntry() + osbbEntry() + ovAdminBlock() + bizAdminHtml() +
     '<div class="grid3"><div class="tile"><span class="v" style="font-size:22px">' + fresh.length + '</span><span class="k">потребують уваги</span></div><div class="tile"><span class="v" style="font-size:22px">' + D.problems.filter(p => p.status === 'В роботі').length + '</span><span class="k">в роботі</span></div><div class="tile"><span class="v" style="font-size:22px">' + D.polls.filter(p => p.open).length + '</span><span class="k">опитування</span></div></div>' +
     '<div class="label">Генератор (якщо бот мовчить)</div><div class="card"><div class="grid2"><button class="btn green" onclick="run(\'genSet\',{on:true},\'Генератор: працює\')">Працює</button><button class="btn graph" onclick="run(\'genSet\',{on:false},\'Генератор: вимкнено\')">Вимкнено</button></div></div>' +
     '<div class="label">Світло (ручне виправлення)</div><div class="card"><div class="chips">' + [0].concat(ents).map(e => '<button class="chip' + (ui.lsec === e ? ' on' : '') + '" style="height:32px;font-size:12px;padding:0 10px" onclick="ui.lsec=' + e + ';render()">' + (e ? 'Секція ' + e : 'Усі секції') + '</button>').join('') + '</div>' +
@@ -7330,7 +7381,7 @@ function demoApi(action, d) {
   const now = Date.now(), H = 3600000, q = location.search;
   if (!DEMO_DB) {
     const fam = /family=1/.test(q);
-    const me = { id: fam ? 3 : 1, name: fam ? 'Андрій Коваль' : 'Олена Коваль', username: 'olena_k', apt: '317-1', entrance: 2, role: fam ? 'член сімʼї' : 'власник', family: fam,
+    const me = { id: fam ? 3 : 1, name: fam ? 'Андрій Коваль' : 'Олена Коваль', username: 'olena_k', apt: '317-1', entrance: 2, role: fam ? 'член сімʼї' : /tenant=1/.test(q) ? 'орендар' : 'власник', family: fam,
       state: /state=(\w+)/.test(q) ? q.match(/state=(\w+)/)[1] : 'accepted', isAdmin: /admin=1/.test(q) };
     me.flat = { apt: '317-1', canManage: !fam, openInvites: fam ? 0 : 1, max: 3, left: fam ? 0 : 1,
       members: [{ id: 1, name: 'Олена Коваль', role: 'власник', family: false, isMe: !fam }, { id: 3, name: 'Андрій Коваль', role: 'член сімʼї', family: true, isMe: fam }] };
@@ -7347,7 +7398,8 @@ function demoApi(action, d) {
       })), [])),
       online: 14,
       visits: { days: Array.from({ length: 30 }, (_, k) => { const d = new Date(now - (29 - k) * 864e5); return [d.toISOString().slice(0, 10), 40 + ((k * 37) % 50), 15 + ((k * 23) % 30)]; }) },
-      water: { vol: '19 л', price: 0, pay: 'Оплата — при доставці', max: 6, when: { asap: 'Якнайшвидше', eve: 'Сьогодні ввечері', tom: 'Завтра' }, my: null, last: 2, fl: 26, sec: 2,
+      regs: /admin=1/.test(q) ? [{ id: 77, at: now - 25 * 60000, name: 'Ірина', user: '@iryna', apt: '212', sec: 2, role: 'орендар', phone: '+380671234567', pib: '', n: 1 }] : undefined,
+      water: { soon: 1, vol: '19 л', price: 0, pay: 'Оплата — при доставці', max: 6, when: { asap: 'Якнайшвидше', eve: 'Сьогодні ввечері', tom: 'Завтра' }, my: null, last: 2, fl: 26, sec: 2,
         list: [{ id: 'w1', at: now - 40 * 60000, apt: '145', sec: 1, fl: 21, n: 2, when: 'Якнайшвидше', st: 'нове', tel: '+380671234567' }] },
       heat: { lo: { state: 'cold', since: now - 3 * H, cold: 4, warm: 0, floors: [4, 6, 9, 11] }, hi: { state: 'ok', since: 0, cold: 1, warm: 0, floors: [19] }, split: 14, need: 3, needWarm: 2, my: 'hi', mine: null },
       light: { sections: { 1: { status: 'on', since: now - 26 * H, at: now - 6 * 60000, by: 'neighbors' }, 2: { status: 'on', since: now - 3 * H, at: now - 4 * 60000, by: 'neighbors' }, 3: { status: 'off', since: now - 2 * H, at: now - 40 * 60000, by: 'neighbors', pending: { dir: 'on', at: now - 3 * 60000 } }, 4: { status: 'unknown', since: 0, at: 0 } }, mine: null, votes: { 1: [[12, 1, now - 6 * 60000], [7, 1, now - 38 * 60000], [21, 0, now - 3 * H]], 2: [[18, 1, now - 4 * 60000]], 3: [[9, 1, now - 3 * 60000], [16, 0, now - 40 * 60000], [5, 0, now - 2 * H]] } },
@@ -7419,6 +7471,8 @@ function demoApi(action, d) {
   delete db.invite; delete db.importResult; delete db.osbbImportResult; delete db.tableResult; delete db.osbbTableResult;
   const L = db.light.sections;
   if (action === 'water' && db.water) { if (db.water.my && db.water.my.st === 'нове') throw new Error('Замовлення вже є'); db.water.my = { id: 'm' + now, at: now, apt: db.me.apt, sec: 2, fl: 26, n: d.n, when: db.water.when[d.when], st: 'нове', upd: now }; db.water.last = d.n; }
+  if (action === 'reg') { db.me.state = 'pending'; db.me.apt = d.apt; }
+  if (action === 'regSet' && db.regs) db.regs = db.regs.filter(r => r.id !== d.id);
   if (action === 'waterCancel' && db.water) db.water.my = null;
   if (action === 'waterDone' && db.water) db.water.list = db.water.list.filter(w => w.id !== d.id);
   if (action === 'qset' && db.qday) db.qday = d.q ? { k: db.qday.k + 1, c: [0, 0, 0, 0], q: d.q, o: d.o, mine: -1 } : { k: d.k, c: [0, 0, 0, 0], mine: -1 };

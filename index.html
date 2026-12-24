@@ -1121,6 +1121,24 @@ button.onl{border:0;background:none;padding:0;font:inherit;font-size:12px;font-w
 .wtr.on{border-color:#4C8DF6}
 .wtr.soon{cursor:default;box-shadow:none}.wtr.soon .wi{opacity:.55}
 .wtr .wsn{display:inline-block;margin:0 0 0 auto;flex:none;font-size:12px;font-weight:800;color:var(--muted);background:var(--soft);border-radius:999px;padding:6px 11px}
+/* запрошення на ялинку: завжди нічна картинка, однакова в усіх темах */
+.yal{position:relative;border-radius:26px;overflow:hidden;background:#0b1020 url(img/yal-bg.jpg) right bottom/cover no-repeat;height:310px;box-shadow:var(--shadow-1);isolation:isolate}
+.yal::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(7,10,22,.82) 0%,rgba(7,10,22,.55) 40%,rgba(7,10,22,0) 68%)}
+.yal p{position:absolute;left:20px;top:20px;margin:0;width:45%;color:#fff;font-size:16px;line-height:1.36;font-weight:600;pointer-events:none;text-shadow:0 1px 6px rgba(7,10,22,.8)}
+.yal p b{display:block;font-size:26px;line-height:1.15;font-weight:800;color:#FFD66E;white-space:nowrap}
+.yal p b+b{font-size:38px;line-height:1.1;margin:0 0 10px;letter-spacing:-.5px}
+.yal .yt{position:absolute;right:0;bottom:2px;height:300px;aspect-ratio:660/801;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.yal .yt:focus-visible{outline:2px solid #FFD66E;outline-offset:-6px;border-radius:20px}
+.yal .yw,.yal .yw img{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;-webkit-user-drag:none}
+.yal .yw{left:14px;right:-14px;transform-origin:50% 93%}.yal .yt::before{content:'';position:absolute;left:24%;right:12%;bottom:4%;height:9%;border-radius:50%;background:radial-gradient(closest-side,rgba(5,8,18,.75),rgba(5,8,18,0))}
+.yal .y0{animation:yalA 3.6s ease-in-out infinite}.yal .y1{animation:yalA 3.6s ease-in-out -1.8s infinite}.yal .y2{animation:yalB 4.8s ease-in-out infinite}.yal .ys{animation:yalA 5s ease-in-out infinite}
+@keyframes yalA{0%,100%{opacity:1}50%{opacity:.38}}
+@keyframes yalB{0%,40%,100%{opacity:1}65%,75%{opacity:.25}}
+.yal .yf{position:absolute;inset:0;pointer-events:none}
+.yal .yf i,.yal i.yp{position:absolute;border-radius:50%;background:#fff;pointer-events:none}
+.yal .yf i{top:-8px;animation:yalF linear infinite}
+@keyframes yalF{to{transform:translate3d(var(--x),326px,0)}}
+@media (prefers-reduced-motion:reduce){.yal *{animation:none!important}.yal .yf{display:none}}
 /* реєстрація в застосунку */
 .regf{display:grid;gap:10px;width:100%;text-align:left}.regf .input{width:100%;box-sizing:border-box}
 .regf .lb{font-size:13px;font-weight:700;color:var(--muted);margin:4px 0 -4px}
@@ -4476,6 +4494,48 @@ function greeting() {
   if (solved) line += (line ? ' · ' : '') + 'сьогодні вирішено ' + solved + ' ' + plural(solved, 'заявку', 'заявки', 'заявок');
   return { hi: hi + (v ? ', ' + v : ''), line: line };
 }
+// запрошення на ялинку — саме зникає після свята (час київський); картинки: tools/yalynka
+const YAL_END = Date.parse('2026-12-25T22:00:00+02:00');
+function yalCard() {
+  if (Date.now() > YAL_END) return '';
+  let fl = ''; for (let i = 0; i < 16; i++) { const r = 2 + (i * 7 % 5) * .6, t = 7 + (i * 5 % 7); fl += '<i style="left:' + (i * 61 % 100) + '%;width:' + r + 'px;height:' + r + 'px;opacity:' + (.35 + (i % 4) * .15) + ';--x:' + (i % 2 ? 22 : -18) + 'px;animation-duration:' + t + 's;animation-delay:-' + (i * 1.7 % t).toFixed(1) + 's"></i>'; }
+  const im = (n, c) => '<img class="' + c + '" src="img/yal-' + n + '.webp" alt="" draggable="false">';
+  return '<div class="yal"><button class="yt" aria-label="Струсити ялинку" onclick="yalShake(this)"><span class="yw">' + im('tree', '') + im('g0', 'y0') + im('g1', 'y1') + im('g2', 'y2') + im('gs', 'ys') + '</span></button>' +
+    '<div class="yf" aria-hidden="true">' + fl + '</div><p><b>25 грудня</b> <b>в\u00a019:30</b> запрошуємо на традиційне запалювання вогників на новорічній ялинці.</p></div>';
+}
+// тап по ялинці: гойдається, з гілок сиплеться сніг, вогники гаснуть і загоряються знову по черзі, зірка — остання
+function yalShake(btn) {
+  const box = btn.parentNode, w = btn.querySelector('.yw'); if (!w || !w.animate) return;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  haptic('medium'); yalBells();
+  w.querySelectorAll('.y0,.y1,.y2,.ys').forEach((g, i) => {
+    g.getAnimations().forEach(a => { if (a.id === 'yk') a.cancel(); });
+    const T = 900 + i * 330; g.animate([{ opacity: .9, offset: 0 }, { opacity: .04, offset: 120 / T }, { opacity: .04, offset: (T - 260) / T }, { opacity: 1, offset: (T - 170) / T }, { opacity: .35, offset: (T - 90) / T }, { opacity: 1, offset: 1 }], { duration: T, id: 'yk' });
+  });
+  if (calm) return;
+  w.getAnimations().forEach(a => a.cancel());
+  const k = [0, -5.5, 5, -4.2, 3.4, -2.5, 1.7, -1, .5, 0];
+  w.animate(k.map((d, i) => ({ transform: 'rotate(' + d + 'deg) skewX(' + (-d * .55) + 'deg)', offset: i / (k.length - 1), easing: 'ease-in-out' })), { duration: 1150 });
+  if (box.querySelectorAll('i.yp').length > 90) return;   // швидкі тапи не перевантажують телефон
+  const X = btn.offsetLeft + 14, Y = btn.offsetTop, W = btn.offsetWidth, H = btn.offsetHeight, fr = document.createDocumentFragment(), run = [];
+  for (let i = 0; i < 44; i++) {
+    const t = Math.sqrt(Math.random()), side = Math.random() * 2 - 1, r = 2 + Math.random() * 4.5, gold = i % 6 === 0, e = document.createElement('i');
+    const x = X + W * (.5 + side * .36 * t), y = Y + H * (.14 + .7 * t), dx = side * (14 + Math.random() * 34), dy = H * .93 - (y - Y) + Math.random() * 12, up = 5 + Math.random() * 16;
+    e.className = 'yp'; e.style.cssText = 'left:' + x + 'px;top:' + y + 'px;width:' + r + 'px;height:' + r + 'px;opacity:0;' + (gold ? 'background:#FFD66E;box-shadow:0 0 8px 2px rgba(255,196,84,.8)' : 'background:#eef4ff');
+    fr.appendChild(e);
+    run.push([e, [{ transform: 'translate(0,0)', opacity: 1, easing: 'ease-out' }, { transform: 'translate(' + dx * .45 + 'px,' + -up + 'px)', opacity: 1, offset: .2, easing: 'cubic-bezier(.5,0,.9,.6)' }, { transform: 'translate(' + dx + 'px,' + dy + 'px)', opacity: .9, offset: .88 }, { transform: 'translate(' + dx + 'px,' + dy + 'px)', opacity: 0 }], { duration: 900 + Math.random() * 900, delay: Math.random() * 320 }]);
+  }
+  box.appendChild(fr);
+  run.forEach(q => { const a = q[0].animate(q[1], q[2]); a.onfinish = a.oncancel = () => q[0].remove(); });
+}
+function yalBells() {
+  if (!SND.on) return;
+  try {
+    const ac = actx(); if (!ac) return; if (ac.state === 'suspended') ac.resume();
+    [2093, 2637, 3136, 2637, 3520, 4186].forEach((f, i) => { const t = ac.currentTime + .03 + i * .085, o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f * (1 + (Math.random() - .5) * .01); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.022, t + .004); g.gain.exponentialRampToValueAtTime(.0001, t + .42); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + .45); });
+    acIdle();
+  } catch (e) {}
+}
 function home() {
   const me = D.me;
   const st = D.statuses.filter(s => !isLift(s) && (!s.entrance || s.entrance === me.entrance));
@@ -4489,7 +4549,7 @@ function home() {
   const openN = D.problems.filter(p => p.status !== 'Вирішено' && visible(p.entrance)).length;
   return '<div class="row"><div><div class="sub">' + (me.entrance ? 'Секція ' + me.entrance + ' · ' : '') + (me.apt ? 'кв.\u00a0' + esc(me.apt) : 'адміністратор') + onlChip() + '</div><div class="h1" role="heading" aria-level="1">' + esc(greeting().hi) + '</div>' + (xmasOn() ? '<div class="xchip">' + esc(xmasLine()) + '</div>' : '') + (themePref() === 'elem' ? '<div class="elsym">' + EL_SYM + '</div>' : '') + '</div>' +
     '<div class="hbtns">' + atmBtn() + '</div></div>' +
-    lightCard() + fuelBanner() + xmasOffer() +
+    yalCard() + lightCard() + fuelBanner() + xmasOffer() +
     confirmCards() + pollHome() + sigBlock() +
     utilHtml(st) + liftCard + fpubCard() +
     '<div class="row"><div style="font-size:16px;font-weight:700">Що відбувається</div>' + scopeBtn() + '</div>' +

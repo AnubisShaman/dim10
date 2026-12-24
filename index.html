@@ -443,7 +443,7 @@ body.loading::after{content:"";position:fixed;top:0;left:0;right:0;height:3px;z-
 @media (max-width:350px){.gy{gap:8px}.gy-m{width:128px}.gy-t b{font-size:15px}}
 @media (prefers-reduced-motion:reduce){.gy *,.gy.go *{animation:none!important}.gy-s,.gw i{display:none}}
 /* 3D-будинок замість схеми (tools/dim3d): фото-рендер + вікна за відмітками */
-.h3c{padding:0;--hs:#D3D7DF;background:var(--hs)}.h3c.nt{--hs:#1A2342;background:var(--hs);--ink:#F2F4F8;--muted:#AEB9D0}
+.h3c{padding:0;--hs:#D3D7DF;--ink:#23262B;--muted:#5F6670;background:var(--hs)}.h3c.nt{--hs:#1A2342;background:var(--hs);--ink:#F2F4F8;--muted:#AEB9D0}
 .h3c .sky{position:absolute;inset:0;height:auto;margin:0;--sky-end:#E9F1F7}.h3c.nt .sky{--sky-end:#5B6A92}
 .h3c.nt .sky.night{background:linear-gradient(180deg,#101A36 0%,#26365F 55%,#4A5A86 100%)}
 .h3c .sky .xtree{display:none}
@@ -456,7 +456,7 @@ body.loading::after{content:"";position:fixed;top:0;left:0;right:0;height:3px;z-
 .h3b button{z-index:2;position:absolute;top:-250px;bottom:0;border:0;padding:0;background:none;-webkit-tap-highlight-color:transparent}
 .h3v{z-index:1}.h3b span{position:relative;z-index:1;flex:none;text-align:center;font-size:12px;font-weight:800;line-height:1.25;color:var(--ink);pointer-events:none}.h3b span small{display:block;font-size:11px;font-weight:700;color:var(--muted)}
 .h3b span.me b{display:inline-block;background:#FFD766;color:#23262B;border-radius:7px;padding:0 6px}
-.h3c .gy{width:100%;margin:0;padding:18px 14px 14px 12px;background:linear-gradient(180deg,var(--hs),#BFC5D0)}
+.facadec.h3c .gy{width:100%;margin:0;padding:18px 14px 14px 12px;background:linear-gradient(180deg,var(--hs),#BFC5D0)}
 .h3c.nt .gy{background:linear-gradient(180deg,var(--hs),#2A3560)}
 @media (prefers-reduced-motion:reduce){.h3v *{animation:none!important}}
 /* привітання */
@@ -1153,6 +1153,14 @@ button.onl{border:0;background:none;padding:0;font:inherit;font-size:12px;font-w
 .yal .y0{animation:yalA 3.6s ease-in-out infinite}.yal .y1{animation:yalA 3.6s ease-in-out -1.8s infinite}.yal .y2{animation:yalB 4.8s ease-in-out infinite}.yal .ys{animation:yalA 5s ease-in-out infinite}
 @keyframes yalA{0%,100%{opacity:1}50%{opacity:.38}}
 @keyframes yalB{0%,40%,100%{opacity:1}65%,75%{opacity:.25}}
+.yal .sp{position:absolute;left:16px;bottom:9px;width:104px;aspect-ratio:330/231;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.yal .sp:focus-visible{outline:2px solid #FFD66E;outline-offset:3px;border-radius:14px}
+.yal .sp::before{content:'';position:absolute;left:6%;right:6%;bottom:-3%;height:20%;border-radius:50%;background:radial-gradient(closest-side,rgba(5,8,18,.7),rgba(5,8,18,0))}
+.yal .sp span,.yal .sp img{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.yal .sp .sj{transform-origin:50% 100%}.yal .sp .sb{animation:spB 2.8s ease-in-out infinite}.yal .sp .se{transform-origin:56.7% 45.9%;animation:spE 7s ease-in-out infinite}
+@keyframes spB{0%,100%{transform:none}50%{transform:translateY(2.5px)}}
+@keyframes spE{0%,22%,100%{transform:none}27%,46%{transform:translate(2.6px,-1.6px)}51%,60%{transform:none}63%{transform:scale(.55)}67%{transform:none}73%,90%{transform:translate(-2.2px,-1px)}}
+@media (max-width:350px){.yal .sp{width:80px;left:12px;bottom:6px}}
 .yal .yf{position:absolute;inset:0;pointer-events:none}
 .yal .yf i,.yal i.yp{position:absolute;border-radius:50%;background:#fff;pointer-events:none}
 .yal .yf i{top:-8px;animation:yalF linear infinite}
@@ -4623,6 +4631,7 @@ function yalCard() {
   let fl = ''; for (let i = 0; i < 16; i++) { const r = 2 + (i * 7 % 5) * .6, t = 7 + (i * 5 % 7); fl += '<i style="left:' + (i * 61 % 100) + '%;width:' + r + 'px;height:' + r + 'px;opacity:' + (.35 + (i % 4) * .15) + ';--x:' + (i % 2 ? 22 : -18) + 'px;animation-duration:' + t + 's;animation-delay:-' + (i * 1.7 % t).toFixed(1) + 's"></i>'; }
   const im = (n, c) => '<img class="' + c + '" src="img/yal-' + n + '.webp" alt="" draggable="false">';
   return '<div class="yal"><button class="yt" aria-label="Струсити ялинку" onclick="yalShake(this)"><span class="yw">' + im('tree', '') + im('g0', 'y0') + im('g1', 'y1') + im('g2', 'y2') + im('gs', 'ys') + '</span></button>' +
+    '<button class="sp" aria-label="Павучок біля ялинки" onclick="yalSpider(this,1)"><span class="sj">' + im('sp-legs', '') + '<span class="sb">' + im('sp-body', '') + im('sp-pupil', 'se') + '</span></span></button>' +
     '<div class="yf" aria-hidden="true">' + fl + '</div><p><b>25 грудня</b> <b>в\u00a019:30</b> запрошуємо на традиційне запалювання вогників на новорічній ялинці.</p></div>';
 }
 // тап по ялинці: гойдається, з гілок сиплеться сніг, вогники гаснуть і загоряються знову по черзі, зірка — остання
@@ -4635,6 +4644,7 @@ function yalShake(btn) {
     const T = 900 + i * 330; g.animate([{ opacity: .9, offset: 0 }, { opacity: .04, offset: 120 / T }, { opacity: .04, offset: (T - 260) / T }, { opacity: 1, offset: (T - 170) / T }, { opacity: .35, offset: (T - 90) / T }, { opacity: 1, offset: 1 }], { duration: T, id: 'yk' });
   });
   if (calm) return;
+  setTimeout(() => yalSpider(box.querySelector('.sp')), 180);   // павучок підстрибує від поштовху
   w.getAnimations().forEach(a => a.cancel());
   const k = [0, -5.5, 5, -4.2, 3.4, -2.5, 1.7, -1, .5, 0];
   w.animate(k.map((d, i) => ({ transform: 'rotate(' + d + 'deg) skewX(' + (-d * .55) + 'deg)', offset: i / (k.length - 1), easing: 'ease-in-out' })), { duration: 1150 });
@@ -4649,6 +4659,24 @@ function yalShake(btn) {
   }
   box.appendChild(fr);
   run.forEach(q => { const a = q[0].animate(q[1], q[2]); a.onfinish = a.oncancel = () => q[0].remove(); });
+}
+// павучок: підстрибує й «наводить» око; тап по ньому — двічі й зі звуком
+function yalSpider(b, tap) {
+  const j = b && b.querySelector('.sj'), e = b && b.querySelector('.se'); if (!j || !j.animate) return;
+  if (tap) { haptic('light'); spBeep(); }
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  j.getAnimations().concat(e.getAnimations().filter(a => a.id === 'sp')).forEach(a => a.cancel());
+  const up = tap ? 34 : 18, hop = [{ transform: 'scale(1,1)' }, { transform: 'scale(1.1,.84)', offset: .16, easing: 'cubic-bezier(.2,.7,.4,1)' }, { transform: 'translateY(-' + up + 'px) scale(.95,1.07) rotate(' + (tap ? 7 : -4) + 'deg)', offset: .5, easing: 'cubic-bezier(.6,0,.8,.4)' }, { transform: 'scale(1.12,.82)', offset: .8 }, { transform: 'scale(.98,1.03)', offset: .91 }, { transform: 'scale(1,1)' }];
+  j.animate(hop, { duration: tap ? 560 : 620, iterations: tap ? 2 : 1 });
+  e.animate([{ transform: 'scale(1)' }, { transform: 'scale(.5)', offset: .2 }, { transform: 'scale(1.35) rotate(60deg)', offset: .55 }, { transform: 'scale(1) rotate(60deg)' }], { duration: tap ? 1120 : 700, id: 'sp' });
+}
+function spBeep() {
+  if (!SND.on) return;
+  try {
+    const ac = actx(); if (!ac) return; if (ac.state === 'suspended') ac.resume();
+    [[660, 990], [880, 1480]].forEach((f, i) => { const t = ac.currentTime + .04 + i * .16, o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(f[0], t); o.frequency.exponentialRampToValueAtTime(f[1], t + .1); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.05, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + .14); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + .16); });
+    acIdle();
+  } catch (e) {}
 }
 function yalBells() {
   if (!SND.on) return;
